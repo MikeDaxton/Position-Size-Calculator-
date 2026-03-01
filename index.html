@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Position Size Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* --- Google Material Design 3 Theme Variables --- */
+  :root {
+    --bg: #f0f4f9;
+    --surface: #ffffff;
+    --surface-variant: #f1f3f4;
+    --primary: #1a73e8;
+    --on-primary: #ffffff;
+    --primary-container: #d3e3fd;
+    --on-primary-container: #041e49;
+    --text-main: #202124;
+    --text-muted: #5f6368;
+    --border: #dadce0;
+    --hover-bg: rgba(26, 115, 232, 0.04);
+    --focus-ring: rgba(26, 115, 232, 0.15);
+    --ripple-color: rgba(255, 255, 255, 0.4);
+    --ripple-dark: rgba(26, 115, 232, 0.2);
+    --radius-main: 16px;
+    --radius-inner: 12px;
+    --shadow-1: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+    --shadow-2: 0 2px 6px 2px rgba(60,64,67,0.15), 0 1px 2px 0 rgba(60,64,67,0.3);
+    --easing: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  [data-theme="dark"] {
+    --bg: #111114;
+    --surface: #1e1f20;
+    --surface-variant: #282a2c;
+    --primary: #a8c7fa;
+    --on-primary: #041e49;
+    --primary-container: #0842a0;
+    --on-primary-container: #d3e3fd;
+    --text-main: #e3e3e3;
+    --text-muted: #c4c7c5;
+    --border: #444746;
+    --hover-bg: rgba(168, 199, 250, 0.08);
+    --focus-ring: rgba(168, 199, 250, 0.15);
+    --ripple-color: rgba(4, 30, 73, 0.4);
+    --ripple-dark: rgba(168, 199, 250, 0.2);
+    --shadow-1: 0 1px 2px 0 rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15);
+    --shadow-2: 0 2px 6px 2px rgba(0,0,0,0.3), 0 1px 2px 0 rgba(0,0,0,0.3);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text-main);
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    transition: background 0.4s var(--easing), color 0.4s var(--easing);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  /* --- Top Bar & Theme Toggle --- */
+  .top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .theme-switch {
+    pointer-events: auto;
+    position: relative;
+    width: 52px;
+    height: 28px;
+    background-color: var(--surface-variant);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    cursor: pointer;
+    transition: background-color 0.3s var(--easing), border-color 0.3s var(--easing);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+
+  .theme-switch input { display: none; }
+
+  .theme-switch .slider {
+    width: 22px;
+    height: 22px;
+    background-color: var(--text-muted);
+    border-radius: 50%;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s var(--easing);
+  }
+
+  .theme-switch input:checked + .slider {
+    transform: translateX(24px);
+    background-color: var(--primary);
+  }
+
+  /* --- Main Card Wrapper --- */
+  .wrapper {
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border-radius: var(--radius-main);
+    box-shadow: var(--shadow-1);
+    overflow: hidden;
+    transition: background 0.4s var(--easing), box-shadow 0.3s var(--easing);
+    margin-top: 40px;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: slideUpFade 0.6s var(--easing) forwards;
+  }
+
+  @keyframes slideUpFade {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .wrapper:hover {
+    box-shadow: var(--shadow-2);
+  }
+
+  .header {
+    padding: 24px 24px 16px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text-main);
+    letter-spacing: -0.5px;
+  }
+
+  .section { padding: 0 24px 24px; }
+
+  /* --- Inputs & Rows --- */
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .row-col {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16px;
+  }
+
+  label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    transition: color 0.3s var(--easing);
+  }
+
+  .input-container {
+    width: 160px;
+    position: relative;
+  }
+  
+  .row-col .input-container {
+    width: 100%;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-family: inherit;
+    border: 2px solid transparent;
+    border-radius: var(--radius-inner);
+    background: var(--surface-variant);
+    color: var(--text-main);
+    transition: all 0.3s var(--easing);
+    appearance: none;
+  }
+
+  /* Custom Select Arrow */
+  select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 36px;
+  }
+  [data-theme="dark"] select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4c7c5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  }
+
+  input:hover, select:hover {
+    background: var(--border);
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px var(--focus-ring);
+  }
+
+  /* --- Buttons & Toggles --- */
+  .toggle {
+    width: 100%;
+    margin: 8px 0 20px;
+    padding: 10px;
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-radius: 20px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.3s var(--easing), transform 0.2s;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .toggle:hover { background: var(--hover-bg); filter: brightness(0.95); }
+  .toggle:active { transform: scale(0.98); }
+
+  .buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  button {
+    position: relative;
+    overflow: hidden;
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.3s var(--easing);
+  }
+
+  button.reset {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--border);
+  }
+
+  button.reset:hover {
+    background: var(--hover-bg);
+  }
+
+  button.calculate {
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  button.calculate:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    filter: brightness(1.05);
+  }
+  button:active { transform: scale(0.97); }
+
+  /* --- Google Ripple Effect --- */
+  span.ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple 0.6s linear;
+    background-color: var(--ripple-color);
+    pointer-events: none;
+  }
+  button.reset span.ripple, .toggle span.ripple { background-color: var(--ripple-dark); }
+  [data-theme="dark"] button.reset span.ripple, [data-theme="dark"] .toggle span.ripple { background-color: var(--ripple-color); }
+
+  @keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+  }
+
+  /* --- Results Section --- */
+  .results-wrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.5s var(--easing);
+  }
+  
+  .results-wrapper.show {
+    grid-template-rows: 1fr;
+  }
+
+  .results-inner {
+    overflow: hidden;
+  }
+
+  .results {
+    background: var(--surface-variant);
+    padding: 24px;
+    border-radius: 0 0 var(--radius-main) var(--radius-main);
+    border-top: 1px solid var(--border);
+    transition: background 0.4s var(--easing);
+  }
+
+  .results-title {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 16px;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .results-title::before {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 16px;
+    background: var(--primary);
+    border-radius: 2px;
+  }
+
+  .results .row { margin-bottom: 12px; }
+  .results .row:last-child { margin-bottom: 0; }
+  
+  .results input {
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 16px;
+    text-align: right;
+    padding: 0;
+    pointer-events: none;
+    width: auto;
+    max-width: 140px;
+  }
+
+  /* --- Footer Credit --- */
+  .footer-credit {
+    margin-top: 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-align: center;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: slideUpFade 0.6s var(--easing) 0.15s forwards;
+    transition: color 0.3s var(--easing);
+  }
+
+  /* --- Responsive --- */
+  @media (max-width: 400px) {
+    .row { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .input-container { width: 100%; }
+    .results .row { flex-direction: row; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <label class="theme-switch" aria-label="Toggle Dark Mode">
+    <input type="checkbox" id="themeToggle">
+    <span class="slider"></span>
+  </label>
+</div>
+
+<div class="wrapper">
+  <div class="header">Position Size Calculator</div>
+  
+  <div class="section">
+    <div class="row">
+      <label>Currency Pair</label>
+      <div class="input-container">
+        <select id="pair">
+          <option value="10">EURUSD</option>
+          <option value="10">GBPUSD</option>
+          <option value="10">AUDUSD</option>
+          <option value="10">XAUUSD</option>
+          <option value="10">GBPJPY</option>
+          <option value="10">USDJPY</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Account Currency</label>
+      <div class="input-container">
+        <select>
+          <option>USD</option>
+          <option>NGN</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-col">
+      <label>Account Size</label>
+      <div class="input-container">
+        <input type="text" id="balance" inputmode="decimal" placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="row-col">
+      <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 6px;">
+        <label id="riskLabel" style="margin:0;">Risk Ratio (%)</label>
+        <div class="toggle" onclick="toggleRisk()" style="margin:0; width: auto; padding: 4px 12px; font-size: 12px;">Swap Mode</div>
+      </div>
+      <div class="input-container">
+        <input type="text" id="risk" inputmode="decimal" placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="row-col" style="margin-bottom: 0;">
+      <label>Stop-Loss (Pips)</label>
+      <div class="input-container">
+        <input type="number" id="sl" placeholder="0">
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button class="reset" onclick="resetAll()">Reset</button>
+      <button class="calculate" onclick="calculate()">Calculate</button>
+    </div>
+  </div>
+
+  <div class="results-wrapper" id="resultsWrapper">
+    <div class="results-inner">
+      <div class="results">
+        <div class="results-title">Results</div>
+        <div class="row">
+          <label id="resMoneyLabel">Money Risk</label>
+          <input type="text" id="money" readonly value="-">
+        </div>
+        <div class="row">
+          <label>Trade Size (Lots)</label>
+          <input type="text" id="lots" readonly value="-">
+        </div>
+        <div class="row">
+          <label>Total Units</label>
+          <input type="text" id="units" readonly value="-">
+        </div>
+        <div class="row">
+          <label>Sizing Ratio</label>
+          <input type="text" id="ratio" readonly value="-">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-credit">Built by Mike Daxton</div>
+
+<script>
+let riskIsMoney = false;
+let riskMoneyInternal = null;
+
+// ---------------- THEME SWITCHER ----------------
+const themeToggle = document.getElementById("themeToggle");
+const html = document.documentElement;
+themeToggle.addEventListener("change", (e) => {
+  html.setAttribute("data-theme", e.target.checked ? "dark" : "light");
+});
+
+// ---------------- RIPPLE EFFECT (Google Style) ----------------
+function createRipple(event) {
+  const element = event.currentTarget;
+  const circle = document.createElement("span");
+  const diameter = Math.max(element.clientWidth, element.clientHeight);
+  const radius = diameter / 2;
+  
+  circle.style.width = circle.style.height = `${diameter}px`;
+  circle.style.left = `${event.clientX - element.getBoundingClientRect().left - radius}px`;
+  circle.style.top = `${event.clientY - element.getBoundingClientRect().top - radius}px`;
+  circle.classList.add("ripple");
+  
+  const existingRipple = element.querySelector(".ripple");
+  if (existingRipple) { existingRipple.remove(); }
+  element.appendChild(circle);
+}
+
+document.querySelectorAll('button, .toggle').forEach(btn => {
+  btn.addEventListener('mousedown', createRipple);
+});
+
+// ---------------- HELPERS ----------------
+function addCommas(value) {
+  if (value === "" || value === null) return "";
+  let str = String(value).replace(/,/g, "");
+  if (str.startsWith(".")) str = "0" + str;
+  str = str.replace(/[^\d.]/g, "");
+  
+  const parts = str.split(".");
+  let integerPart = parts[0] === "" ? "0" : parts[0].replace(/\D/g, "") || "0";
+  let decimalPart = parts[1] !== undefined ? parts[1].replace(/\D/g, "") : null;
+  
+  let formattedInt = Number(integerPart).toLocaleString("en-US");
+  return decimalPart !== null ? formattedInt + "." + decimalPart : formattedInt;
+}
+
+function removeCommas(str) {
+  return String(str).replace(/,/g, "");
+}
+
+function formatMoneyForInput(num) {
+  if (num === null || num === undefined || isNaN(Number(num))) return "";
+  let s = Number(num).toFixed(2);
+  if (s.endsWith(".00")) s = s.slice(0, -3);
+  return addCommas(s);
+}
+
+// ---------------- INPUT LISTENERS ----------------
+const balanceInput = document.getElementById("balance");
+balanceInput.addEventListener("input", () => {
+  let cursor = balanceInput.selectionStart;
+  let oldLen = balanceInput.value.length;
+  let raw = balanceInput.value;
+  
+  if (raw === "" || raw === ".") {
+    riskMoneyInternal = null;
+    calculate(false);
+    return;
+  }
+  
+  balanceInput.value = addCommas(raw);
+  let newLen = balanceInput.value.length;
+  balanceInput.setSelectionRange(
+    Math.max(0, cursor + (newLen - oldLen)),
+    Math.max(0, cursor + (newLen - oldLen))
+  );
+  
+  riskMoneyInternal = null;
+  calculate(false);
+});
+
+const riskInput = document.getElementById("risk");
+riskInput.addEventListener("input", () => {
+  riskMoneyInternal = null;
+  let cursor = riskInput.selectionStart;
+  let oldLen = riskInput.value.length;
+  let raw = riskInput.value;
+  
+  if (raw === "" || raw === ".") {
+    calculate(false);
+    return;
+  }
+  
+  riskInput.value = addCommas(raw);
+  let newLen = riskInput.value.length;
+  riskInput.setSelectionRange(
+    Math.max(0, cursor + (newLen - oldLen)),
+    Math.max(0, cursor + (newLen - oldLen))
+  );
+  
+  calculate(false);
+});
+
+// ---------------- TOGGLE LOGIC ----------------
+function toggleRisk() {
+  riskIsMoney = !riskIsMoney;
+  
+  if (riskMoneyInternal === null) {
+    updateLabels();
+    return;
+  }
+  
+  const balance = Number(removeCommas(balanceInput.value));
+  if (!balance) {
+    updateLabels();
+    return;
+  }
+  
+  if (riskIsMoney) {
+    riskInput.value = formatMoneyForInput(riskMoneyInternal);
+  } else {
+    const percent = (riskMoneyInternal / balance) * 100;
+    riskInput.value = addCommas(Number(percent).toFixed(2));
+  }
+  
+  updateLabels();
+  calculate(false);
+}
+
+function updateLabels() {
+  const riskLabel = document.getElementById("riskLabel");
+  const resMoneyLabel = document.getElementById("resMoneyLabel");
+  
+  if (riskIsMoney) {
+    riskLabel.innerText = "Risk Amount (Money)";
+    resMoneyLabel.innerText = "Risk Ratio (%)";
+  } else {
+    riskLabel.innerText = "Risk Ratio (%)";
+    resMoneyLabel.innerText = "Money Risk";
+  }
+}
+
+// ---------------- CALCULATION ----------------
+function calculate(showAnimation = true) {
+  const balance = Number(removeCommas(balanceInput.value));
+  const rawRiskStr = removeCommas(riskInput.value);
+  const riskValue = rawRiskStr === "" ? NaN : Number(rawRiskStr);
+  const sl = Number(document.getElementById("sl").value);
+  const pipValue = Number(document.getElementById("pair").value);
+  const moneyOutput = document.getElementById("money");
+  const resultsWrapper = document.getElementById("resultsWrapper");
+
+  if (!balance || isNaN(riskValue) || !sl || !pipValue) {
+    if(showAnimation) resultsWrapper.classList.remove('show');
+    return;
+  }
+
+  if (riskMoneyInternal === null) {
+    riskMoneyInternal = riskIsMoney ? riskValue : balance * (riskValue / 100);
+  }
+
+  const riskMoney = riskMoneyInternal;
+  const riskPercent = (riskMoney / balance) * 100;
+
+  if (riskIsMoney) {
+    moneyOutput.value = addCommas(riskPercent.toFixed(2)) + "%";
+  } else {
+    moneyOutput.value = "$" + addCommas(riskMoney.toFixed(2));
+  }
+
+  let lots = riskMoney / (sl * pipValue);
+  let units = lots * 100000;
+  let ratio = riskMoney / balance;
+
+  document.getElementById("lots").value = lots.toFixed(2);
+  document.getElementById("units").value = addCommas(Math.round(units));
+  document.getElementById("ratio").value = ratio.toFixed(4);
+
+  if(showAnimation) {
+    resultsWrapper.classList.add('show');
+  }
+}
+
+// ---------------- RESET ----------------
+function resetAll() {
+  document.querySelectorAll("input").forEach(i => i.value = "");
+  riskIsMoney = false;
+  riskMoneyInternal = null;
+  document.getElementById("resultsWrapper").classList.remove('show');
+  updateLabels();
+}
+</script>
+</body>
+</html>
